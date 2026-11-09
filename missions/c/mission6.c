@@ -39,6 +39,7 @@ int main() {
         asteroids[line] = asteroid;
         line++;
     }
+    fclose(fptr);
 
     int collisions[COLLISIONS_LEN];
     for (int i = 0; i < COLLISIONS_LEN; i++) {
