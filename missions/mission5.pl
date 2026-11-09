@@ -3,6 +3,8 @@ use strict;
 use warnings;
 use List::Util qw(min max shuffle);
 
+$|=1;
+
 my $fh;
 open $fh, "<", "../inputs/5.txt";
 my @data = <$fh>;
@@ -76,17 +78,17 @@ while (@queue) {
 printf("%d\n", scalar keys %material);
 
 
-#for (my $y = $limits{min_y}; $y <= $limits{max_y}; $y++) {
-#	for (my $x = $limits{min_x}; $x <= $limits{max_x}; $x++) {
-#		if (exists($material{$x . '_' . $y})) {
-#			print "#";
-#		} else {
-#			print ".";
-#		}
-#	}
-#	print "\n";
-#}
-#print "\n";
+for (my $y = $limits{min_y}; $y <= $limits{max_y}; $y++) {
+	for (my $x = $limits{min_x}; $x <= $limits{max_x}; $x++) {
+		if (exists($material{$x . '_' . $y})) {
+			print "#";
+		} else {
+			print ".";
+		}
+	}
+	print "\n";
+}
+print "\n";
 
 my @dirs = (
 	{ dx =>  0, dy =>  1 },
