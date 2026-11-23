@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use List::Util qw(max);
 
+my @edges = ([0, 1], [0, -1], [1, 0], [-1, 0]);
 my @dirs = ([0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]);
 
 sub hash_key {
@@ -27,6 +28,7 @@ foreach my $coord (split/:/, $data) {
 }
 
 my $islands = 0;
+my $coastline = 0;
 
 while (scalar keys %land) {
 	my $start;
@@ -41,11 +43,17 @@ while (scalar keys %land) {
 
 	while (@queue) {
 		my $pos = shift @queue;
+		my ($x, $y) = unpack_key($pos);
 
-		delete($land{$pos});
+		for my $dir (@edges) {
+			my ($new_x, $new_y) = ($x + $dir->[0], $y + $dir->[1]);
+			my $new_pos = hash_key($new_x, $new_y);
+			if (!exists($land{$new_pos})) {
+				$coastline++;
+			}
+		}
 
 		for my $dir (@dirs) {
-			my ($x, $y) = unpack_key($pos);
 			my ($new_x, $new_y) = ($x + $dir->[0], $y + $dir->[1]);
 			my $new_pos = hash_key($new_x, $new_y);
 			if (exists($land{$new_pos})) {
@@ -57,7 +65,11 @@ while (scalar keys %land) {
 		}
 	}
 
+	for my $pos (keys %visited) {
+		delete($land{$pos});
+	}
+
 	$islands++;
 }
 
-print "$islands\n";
+printf("%d\n%d\n", $islands, $coastline);
