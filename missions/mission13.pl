@@ -1,7 +1,6 @@
 #!/usr/bin/perl
 use strict;
 use warnings;
-use List::Util qw(max);
 
 my @edges = ([0, 1], [0, -1], [1, 0], [-1, 0]);
 my @dirs = ([0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]);
