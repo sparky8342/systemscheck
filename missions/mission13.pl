@@ -18,6 +18,7 @@ sub unpack_key {
 my $fh;
 open $fh, "<", "../inputs/13.txt";
 chomp(my $data = <$fh>);
+close $fh;
 
 my %land;
 
