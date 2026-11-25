@@ -11,22 +11,22 @@
 
 // Hash table entry (slot may be filled or empty).
 typedef struct {
-    const char* key;  // key is NULL if this slot is empty
-    void* value;
+    const char *key; // key is NULL if this slot is empty
+    void *value;
 } ht_entry;
 
 // Hash table structure: create with ht_create, free with ht_destroy.
 struct ht {
-    ht_entry* entries;  // hash slots
-    size_t capacity;    // size of _entries array
-    size_t length;      // number of items in hash table
+    ht_entry *entries; // hash slots
+    size_t capacity;   // size of _entries array
+    size_t length;     // number of items in hash table
 };
 
-#define INITIAL_CAPACITY 16  // must not be zero
+#define INITIAL_CAPACITY 16 // must not be zero
 
-ht* ht_create(void) {
+ht *ht_create(void) {
     // Allocate space for hash table struct.
-    ht* table = malloc(sizeof(ht));
+    ht *table = malloc(sizeof(ht));
     if (table == NULL) {
         return NULL;
     }
@@ -42,10 +42,10 @@ ht* ht_create(void) {
     return table;
 }
 
-void ht_destroy(ht* table) {
+void ht_destroy(ht *table) {
     // First free allocated keys.
     for (size_t i = 0; i < table->capacity; i++) {
-        free((void*)table->entries[i].key);
+        free((void *)table->entries[i].key);
     }
 
     // Then free entries array and table itself.
@@ -58,16 +58,16 @@ void ht_destroy(ht* table) {
 
 // Return 64-bit FNV-1a hash for key (NUL-terminated). See description:
 // https://en.wikipedia.org/wiki/Fowler–Noll–Vo_hash_function
-static uint64_t hash_key(const char* key) {
+static uint64_t hash_key(const char *key) {
     uint64_t hash = FNV_OFFSET;
-    for (const char* p = key; *p; p++) {
+    for (const char *p = key; *p; p++) {
         hash ^= (uint64_t)(unsigned char)(*p);
         hash *= FNV_PRIME;
     }
     return hash;
 }
 
-void* ht_get(ht* table, const char* key) {
+void *ht_get(ht *table, const char *key) {
     // AND hash with capacity-1 to ensure it's within entries array.
     uint64_t hash = hash_key(key);
     size_t index = (size_t)(hash & (uint64_t)(table->capacity - 1));
@@ -89,8 +89,8 @@ void* ht_get(ht* table, const char* key) {
 }
 
 // Internal function to set an entry (without expanding table).
-static const char* ht_set_entry(ht_entry* entries, size_t capacity,
-        const char* key, void* value, size_t* plength) {
+static const char *ht_set_entry(ht_entry *entries, size_t capacity,
+                                const char *key, void *value, size_t *plength) {
     // AND hash with capacity-1 to ensure it's within entries array.
     uint64_t hash = hash_key(key);
     size_t index = (size_t)(hash & (uint64_t)(capacity - 1));
@@ -118,20 +118,20 @@ static const char* ht_set_entry(ht_entry* entries, size_t capacity,
         }
         (*plength)++;
     }
-    entries[index].key = (char*)key;
+    entries[index].key = (char *)key;
     entries[index].value = value;
     return key;
 }
 
 // Expand hash table to twice its current size. Return true on success,
 // false if out of memory.
-static bool ht_expand(ht* table) {
+static bool ht_expand(ht *table) {
     // Allocate new entries array.
     size_t new_capacity = table->capacity * 2;
     if (new_capacity < table->capacity) {
-        return false;  // overflow (capacity would be too big)
+        return false; // overflow (capacity would be too big)
     }
-    ht_entry* new_entries = calloc(new_capacity, sizeof(ht_entry));
+    ht_entry *new_entries = calloc(new_capacity, sizeof(ht_entry));
     if (new_entries == NULL) {
         return false;
     }
@@ -140,8 +140,8 @@ static bool ht_expand(ht* table) {
     for (size_t i = 0; i < table->capacity; i++) {
         ht_entry entry = table->entries[i];
         if (entry.key != NULL) {
-            ht_set_entry(new_entries, new_capacity, entry.key,
-                         entry.value, NULL);
+            ht_set_entry(new_entries, new_capacity, entry.key, entry.value,
+                         NULL);
         }
     }
 
@@ -152,7 +152,7 @@ static bool ht_expand(ht* table) {
     return true;
 }
 
-const char* ht_set(ht* table, const char* key, void* value) {
+const char *ht_set(ht *table, const char *key, void *value) {
     assert(value != NULL);
     if (value == NULL) {
         return NULL;
@@ -170,20 +170,20 @@ const char* ht_set(ht* table, const char* key, void* value) {
                         &table->length);
 }
 
-size_t ht_length(ht* table) {
+size_t ht_length(ht *table) {
     return table->length;
 }
 
-hti ht_iterator(ht* table) {
+hti ht_iterator(ht *table) {
     hti it;
     it._table = table;
     it._index = 0;
     return it;
 }
 
-bool ht_next(hti* it) {
+bool ht_next(hti *it) {
     // Loop till we've hit end of entries array.
-    ht* table = it->_table;
+    ht *table = it->_table;
     while (it->_index < table->capacity) {
         size_t i = it->_index;
         it->_index++;
@@ -196,4 +196,29 @@ bool ht_next(hti* it) {
         }
     }
     return false;
+}
+
+void ht_delete(ht *table, const char *key) {
+    // AND hash with capacity-1 to ensure it's within entries array.
+    uint64_t hash = hash_key(key);
+    size_t index = (size_t)(hash & (uint64_t)(table->capacity - 1));
+
+    // Loop till we find entry
+    while (table->entries[index].key != NULL) {
+        if (strcmp(key, table->entries[index].key) == 0) {
+            // Found key
+            table->entries[index].key = NULL;
+            table->entries[index].value = NULL;
+            table->length--;
+            return;
+        }
+        // Key wasn't in this slot, move to next (linear probing).
+        index++;
+        if (index >= table->capacity) {
+            // At end of entries array, wrap around.
+            index = 0;
+        }
+    }
+
+    return;
 }
