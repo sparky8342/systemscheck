@@ -125,9 +125,8 @@ static const char *ht_set_entry(ht_entry *entries, size_t capacity,
 
 // Expand hash table to twice its current size. Return true on success,
 // false if out of memory.
-static bool ht_expand(ht *table) {
+static bool ht_resize(ht *table, size_t new_capacity) {
     // Allocate new entries array.
-    size_t new_capacity = table->capacity * 2;
     if (new_capacity < table->capacity) {
         return false; // overflow (capacity would be too big)
     }
@@ -160,7 +159,7 @@ const char *ht_set(ht *table, const char *key, void *value) {
 
     // If length will exceed half of current capacity, expand it.
     if (table->length >= table->capacity / 2) {
-        if (!ht_expand(table)) {
+        if (!ht_resize(table, table->capacity * 2)) {
             return NULL;
         }
     }
@@ -210,6 +209,12 @@ void ht_delete(ht *table, const char *key) {
             table->entries[index].key = NULL;
             table->entries[index].value = NULL;
             table->length--;
+            // shrink if length < 1/3 capacity
+            // (not < 1/2 to avoid lots of shrinking and growing if
+            // the number of elements if near 1/2)
+            if (table->length < table->capacity / 3) {
+                ht_resize(table, table->capacity / 2);
+            }
             return;
         }
         // Key wasn't in this slot, move to next (linear probing).
