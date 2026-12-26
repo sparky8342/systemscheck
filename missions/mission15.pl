@@ -40,35 +40,23 @@ sub active_neighbours {
 sub next_torus {
 	my ($torus) = @_;
 	my %next = ();
+	my $lit = 0;
 	for my $x (0..359) {
 		for my $y (0..359) {
 			switch(region_type($torus, $x, $y)) {
 				case READY {
 					if (active_neighbours($torus, $x, $y) >= 3) {
 						$next{$x}{$y} = ACTIVE;
+						$lit++;
 					}
 				}
-				case ACTIVE { $next{$x}{$y} = FADING }
+				case ACTIVE { $next{$x}{$y} = FADING; $lit++ }
 				case FADING { $next{$x}{$y} = DORMANT }
 				case DORMANT {}
 			}
 		}
 	}
-	return \%next;
-}
-
-sub lit {
-	my ($torus) = @_;
-	my $amount = 0;
-	for my $x (0..359) {
-		for my $y (0..359) {
-			switch(region_type($torus, $x, $y)) {
-				case ACTIVE { $amount++ }
-				case FADING { $amount++ }
-			}
-		}
-	}
-	return $amount;
+	return ($lit, \%next);
 }
 
 my $fh;
@@ -89,8 +77,30 @@ foreach my $region (split/;/, $data) {
 	$torus->{$x}{$y} = $type;
 }
 
+my $lit;
 for (1..10) {
-	$torus = next_torus($torus);
+	($lit, $torus) = next_torus($torus);
+}
+my $part1 = $lit;
+
+my $iter = 11;
+my $goal = 1_000_000;
+my %cache;
+while (1) {
+	($lit, $torus) = next_torus($torus);
+	if (exists($cache{$lit})) {
+		my $period = $cache{$lit} - $iter;
+		my $left = $goal - $iter;
+		$iter += int($left / $period) * $period;
+		last;
+	}
+	$cache{$lit} = $iter;
+	$iter++;
 }
 
-printf("%d\n", lit($torus));
+for ($iter..$goal-1) {
+	($lit, $torus) = next_torus($torus);
+}
+my $part2 = $lit;
+
+printf("%d %d\n", $part1, $part2);
