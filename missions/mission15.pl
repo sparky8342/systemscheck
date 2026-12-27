@@ -3,22 +3,14 @@ use strict;
 use warnings;
 
 use Switch;
+use Storable qw(dclone);
 
 use constant {
-	READY => 0,
-	ACTIVE => 1,
-	FADING => 2,
+	READY   => 0,
+	ACTIVE  => 1,
+	FADING  => 2,
 	DORMANT => 3,
 };
-
-sub region_type {
-	my ($torus, $x, $y) = @_;
-	if (exists($torus->{$x}) && exists($torus->{$x}{$y})) {
-		return $torus->{$x}{$y};
-	} else {
-		return READY;
-	}
-}
 
 sub active_neighbours {
 	my ($torus, $x, $y) = @_;
@@ -29,7 +21,7 @@ sub active_neighbours {
 				next;
 			}
 			my ($nx, $ny) = (($x + $x_dist) % 360, ($y + $y_dist) % 360);
-			if (region_type($torus, $nx, $ny) == ACTIVE) {
+			if ($torus->[$ny][$nx] == ACTIVE) {
 				$active++;
 			}
 		}
@@ -39,24 +31,24 @@ sub active_neighbours {
 
 sub next_torus {
 	my ($torus) = @_;
-	my %next = ();
+	my $next = dclone($torus);
 	my $lit = 0;
 	for my $x (0..359) {
 		for my $y (0..359) {
-			switch(region_type($torus, $x, $y)) {
+			switch($torus->[$y][$x]) {
 				case READY {
 					if (active_neighbours($torus, $x, $y) >= 3) {
-						$next{$x}{$y} = ACTIVE;
+						$next->[$y][$x] = ACTIVE;
 						$lit++;
 					}
 				}
-				case ACTIVE { $next{$x}{$y} = FADING; $lit++ }
-				case FADING { $next{$x}{$y} = DORMANT }
-				case DORMANT {}
+				case ACTIVE { $next->[$y][$x] = FADING; $lit++ }
+				case FADING { $next->[$y][$x] = DORMANT }
+				case DORMANT { $next->[$y][$x] = READY }
 			}
 		}
 	}
-	return ($lit, \%next);
+	return ($lit, $next);
 }
 
 my $fh;
@@ -64,7 +56,15 @@ open $fh, "<", "../inputs/15.txt";
 chomp(my $data = <$fh>);
 close $fh;
 
-my $torus = {};
+my $torus;
+for (0..359) {
+	my @row;
+	for (0..359) {
+		push @row, 0;
+	}
+	push @$torus, \@row;
+}
+
 foreach my $region (split/;/, $data) {
 	$region =~ /^\((\d+), (\d+)\)->(\w+)/;
 	my ($x, $y, $type_name) = ($1, $2, $3);
@@ -74,7 +74,7 @@ foreach my $region (split/;/, $data) {
 		case 'fading'  { $type = FADING }
 		case 'dormant' { $type = DORMANT }
 	}
-	$torus->{$x}{$y} = $type;
+	$torus->[$y][$x] = $type;
 }
 
 my $lit;
